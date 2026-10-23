@@ -18,6 +18,9 @@ pub struct ActiveSessionInfo {
     /// Remote IP address of the connected client
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client_ip: Option<String>,
+    /// In-memory unique connection ID (prefixed with conn_)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conn_id: Option<String>,
     /// ISO 8601 timestamp when the SSE connection was established
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connected_at: Option<String>,
@@ -61,21 +64,34 @@ pub struct DeleteStreamResponse {
 /// Data model for DepositItem
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DepositItem {
+    /// Trader's Ethereum wallet address
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
+    /// Total number of deposits within the 60-day window
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deposit_count: Option<i64>,
-    /// Earliest deposit time in 60-day window (RFC3339)
+    /// Earliest deposit timestamp in 60-day window (RFC3339 UTC)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_deposit_at: Option<String>,
+    /// First executed trade timestamp (RFC3339 UTC)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_trade_at: Option<String>,
-    /// Most recent deposit time (RFC3339)
+    /// Most recent deposit timestamp (RFC3339 UTC)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_deposit_at: Option<String>,
+    /// Most recent executed trade timestamp (RFC3339 UTC)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_trade_at: Option<String>,
-    /// 6 decimals micro-USD integer as string (e.g. "100000000")
+    /// Current pUSD wallet balance in micro-USD (6 decimals)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pusd_balance: Option<i64>,
+    /// Net cumulative pUSD cashflow generated from trading activities (6 decimals)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pusd_trade_balance: Option<i64>,
+    /// Up to 10 latest on-chain deposit transactions (newest first)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recent_deposits: Option<Vec<RecentDeposit>>,
+    /// Cumulative 60-day deposit amount in micro-USD (6 decimals)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_deposit: Option<String>,
 }
@@ -488,6 +504,23 @@ pub struct QuoteSubscriptionResponse {
     pub tier: Option<String>,
 }
 
+/// Data model for RecentDeposit
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RecentDeposit {
+    /// Deposited collateral amount in micro-USD (6 decimals, e.g. 100000000 for 100 USDC)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<i64>,
+    /// Source funding address (0x...)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Deposit execution timestamp in RFC3339 UTC format
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<String>,
+    /// On-chain transaction hash (0x...)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tx_hash: Option<String>,
+}
+
 /// Data model for SubscribeRequest
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SubscribeRequest {
@@ -673,10 +706,10 @@ pub struct TraderProfileResponse {
     /// Trader's pUSD balance in micro-pUSD (6 decimals, e.g. 1000000 = 1 pUSD)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pusd_balance: Option<i64>,
-    /// Polymarket Taker Rebate Program tier level (0-6: 0=Tier 0, 1=Bronze, 2=Silver, 3=Gold, 4=Platinum, 5=Diamond, 6=Obsidian)
+    /// Polymarket Taker Rebate tier level (0-6: 0=Tier 0, 1=Bronze, 2=Silver, 3=Gold, 4=Platinum, 5=Diamond, 6=Obsidian)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub taker_tier: Option<i64>,
-    /// Descriptive taker rebate tier name ("Tier 0", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Obsidian", or empty string if unsynced)
+    /// Descriptive taker rebate tier name ("Tier 0", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Obsidian", or "" if unsynced)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub taker_tier_name: Option<String>,
     /// Performance breakdown across top 5 categories in last 30 days
@@ -765,6 +798,17 @@ pub struct UserCreateStreamRequest {
     pub series: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
+}
+
+/// Data model for UserDisconnectSessionResponse
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct UserDisconnectSessionResponse {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conn_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
 }
 
 /// Data model for UserKeysResponse
@@ -995,23 +1039,6 @@ pub struct UserUpdateStreamMetadataRequest {
     pub name: Option<String>,
 }
 
-/// Data model for UserWithdrawRequest
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct UserWithdrawRequest {
-    pub network: String,
-    pub to_address: String,
-    pub token: String,
-}
-
-/// Data model for UserWithdrawResponse
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct UserWithdrawResponse {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user: Option<UserProfile>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub withdrawal: Option<Withdrawal>,
-}
-
 /// Data model for ValidatePromoCodeRequest
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ValidatePromoCodeRequest {
@@ -1040,48 +1067,4 @@ pub struct ValidatePromoCodeResponse {
     pub prorated_credit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub valid: Option<bool>,
-}
-
-/// Data model for Withdrawal
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct Withdrawal {
-    /// Full balance amount withdrawn in micro-USD
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<i64>,
-    /// Withdrawal request creation timestamp
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<i64>,
-    /// User's most recent deposit timestamp
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub last_deposit_at: Option<String>,
-    /// "bsc" or "polygon"
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub network: Option<String>,
-    /// Reason recorded upon rejection
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reject_reason: Option<String>,
-    /// Administrative review timestamp
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reviewed_at: Option<String>,
-    /// "pending", "completed", "rejected"
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
-    /// Destination EVM wallet address
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub to_address: Option<String>,
-    /// "USDC" or "USDT"
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub token: Option<String>,
-    /// Transaction hash on destination network
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tx_hash: Option<String>,
-    /// Last modification timestamp
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user_email: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user_id: Option<i64>,
 }

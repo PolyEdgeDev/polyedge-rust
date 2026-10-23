@@ -129,6 +129,21 @@ impl<'a> StreamsService<'a> {
         Ok(resp.json().await?)
     }
 
+    /// Disconnect User Stream Connection
+    /// Terminates an active SSE stream connection owned by this account, identified by its conn_id from getActiveSessions.
+    /// * `id` - Connection ID (conn_...)
+    pub async fn disconnect_session(&self, id: &str) -> Result<UserDisconnectSessionResponse, ClientError> {
+        let path = format!("/sessions/{}", id);
+        let url = format!("{}{}", self.client.stream_base_url, path);
+        let resp = self.client.http_client.delete(&url).header("X-PolyEdge-Key", &self.client.api_key).send().await?;
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let body = resp.text().await.unwrap_or_default();
+            return Err(ClientError::Api { status, body });
+        }
+        Ok(resp.json().await?)
+    }
+
     /// List User Stream Session History
     /// Returns historical SSE connection logs including duration and pushed transactions count.
     /// * `limit` - Max records to return
@@ -393,21 +408,6 @@ impl<'a> AccountService<'a> {
         let path = "/v2/user/telemetry".to_string();
         let url = format!("{}{}", self.client.api_base_url, path);
         let resp = self.client.http_client.get(&url).header("X-PolyEdge-Key", &self.client.api_key).send().await?;
-        if !resp.status().is_success() {
-            let status = resp.status().as_u16();
-            let body = resp.text().await.unwrap_or_default();
-            return Err(ClientError::Api { status, body });
-        }
-        Ok(resp.json().await?)
-    }
-
-    /// Request Balance Withdrawal
-    /// Submits a request to withdraw unspent USDC balance to a designated Polygon address.
-    /// * `req` - Request payload
-    pub async fn withdraw(&self, req: &UserWithdrawRequest) -> Result<UserWithdrawResponse, ClientError> {
-        let path = "/v2/user/withdraw".to_string();
-        let url = format!("{}{}", self.client.api_base_url, path);
-        let resp = self.client.http_client.post(&url).header("X-PolyEdge-Key", &self.client.api_key).json(req).send().await?;
         if !resp.status().is_success() {
             let status = resp.status().as_u16();
             let body = resp.text().await.unwrap_or_default();

@@ -34,7 +34,7 @@ Add to `Cargo.toml`:
 
 ```toml
 [dependencies]
-polyedge = "1.0.0"
+polyedge = "1.1.0"
 tokio = { version = "1", features = ["full"] }
 futures-util = "0.3"
 ```
@@ -138,6 +138,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `update_subscription(id, &req).await` | `PUT /streams/{id}/subscription` | Hot-reload market filters (addresses, tags, series) on active stream |
 | `delete(id).await` | `DELETE /streams/{id}` | Delete stream by ID |
 | `get_active_sessions().await` | `GET /sessions` | List all active live SSE connections across streams |
+| `disconnect_session(&conn_id).await` | `DELETE /sessions/{id}` | Disconnect one of your active SSE connections by `conn_id` |
 | `get_session_history(limit, offset).await` | `GET /sessions/history` | Query historical SSE connection logs and durations |
 
 ### 2. Analytics Service (`client.analytics()`)
@@ -163,7 +164,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `delete_key(key).await` | `DELETE /v2/user/keys/{key}` | Revoke and delete an API key |
 | `get_ledger(limit, offset).await` | `GET /v2/user/ledger` | Balance ledger transaction records |
 | `get_telemetry().await` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
-| `withdraw(&req).await` | `POST /v2/user/withdraw` | Request balance withdrawal |
 
 ### 4. Subscription Service (`client.subscription()`)
 
