@@ -276,6 +276,9 @@ pub struct Market {
     /// ERC-1155 token IDs: [Token 1, Token 2]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_ids: Option<[String; 2]>,
+    /// Polymarket protocol version: "v1" (CTF tokens) or "v2" (protocol v2 positions)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
 }
 
 /// Data model for MarketDetailResponse
@@ -372,6 +375,9 @@ pub struct MarketMetadata {
     /// Raw JSON array of outcome display names, e.g. ["Yes", "No"]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcomes: Option<[String; 2]>,
+    /// Array of 2 on-chain position IDs corresponding to outcomes
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position_ids: Option<Vec<String>>,
     /// Full title question describing the market condition
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub question: Option<String>,
@@ -399,9 +405,12 @@ pub struct MarketMetadata {
     /// Raw JSON array of topic tag URL slugs
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags_slug: Option<Vec<String>>,
-    /// Array of 2 ERC-1155 token IDs corresponding to outcomes
+    /// Array of 2 ERC-1155 token IDs corresponding to outcomes (clobTokenIds)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_ids: Option<[String; 2]>,
+    /// Polymarket protocol version: "v1" (CTF tokens) or "v2" (protocol v2 positions)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
 }
 
 /// Data model for MarketSettlementDetail
