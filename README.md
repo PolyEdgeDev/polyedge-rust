@@ -124,7 +124,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ---
 
-## Complete API Service Reference (28 Methods)
+## Complete API Service Reference (27 Methods)
+
+Each method whose endpoint takes query parameters also has a `_with` variant (e.g. `get_leaderboard_with`)
+that accepts all of them:
+
+```rust
+let leaderboard = client
+    .analytics()
+    .get_leaderboard_with(&polyedge::GetLeaderboardParams {
+        limit: Some(20),
+        time_frame: Some("7D".into()),
+        tag: Some("crypto".into()),
+        ..Default::default()
+    })
+    .await?;
+```
 
 ### 1. Streams Service (`client.streams()`)
 
@@ -133,13 +148,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `connect(stream_id)` | `GET /streams/{id}` (SSE) | Connect to ultra-low-latency real-time SSE mempool trade stream |
 | `list().await` | `GET /streams` | List all configured data streams |
 | `create(&req).await` | `POST /streams` | Provision a new targeted filter stream (tags, addresses, series) |
-| `get(id).await` | `GET /streams/{id}` | Get stream metadata and configuration by ID |
 | `update_metadata(id, &req).await` | `PUT /streams/{id}/meta` | Update stream name and description |
 | `update_subscription(id, &req).await` | `PUT /streams/{id}/subscription` | Hot-reload market filters (addresses, tags, series) on active stream |
 | `delete(id).await` | `DELETE /streams/{id}` | Delete stream by ID |
 | `get_active_sessions().await` | `GET /sessions` | List all active live SSE connections across streams |
 | `disconnect_session(&conn_id).await` | `DELETE /sessions/{id}` | Disconnect one of your active SSE connections by `conn_id` |
-| `get_session_history(limit, offset).await` | `GET /sessions/history` | Query historical SSE connection logs and durations |
+| `get_session_history().await` | `GET /sessions/history` | Query historical SSE connection logs and durations |
 
 ### 2. Analytics Service (`client.analytics()`)
 
@@ -149,7 +163,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `get_trader(address).await` | `GET /v2/traders/{address}` | Comprehensive trader intelligence profile, taker tier, and top tags |
 | `get_trader_hourly_stats(address).await`| `GET /v2/traders/{address}/hourly_stats` | 24-hour hourly trading PnL and volume breakdown |
 | `get_trader_markets(addr, limit, offset).await` | `GET /v2/traders/{address}/markets` | Historical market positions and settled outcomes by trader |
-| `get_trader_market_orders(addr, id, ...).await` | `GET /v2/traders/{address}/markets/{id}/orders` | Order fill details for a specific trader in a specific market |
+| `get_trader_market_orders(addr, id).await` | `GET /v2/traders/{address}/markets/{id}/orders` | Order fill details for a specific trader in a specific market |
 | `get_market(id).await` | `GET /v2/markets/{id}` | Prediction market detail, top 20 earners, and volume attribution |
 | `get_deposits(limit, offset).await` | `GET /v2/analytics/deposits` | 60-day aggregated trader deposit summaries (>= 100 pUSD) |
 
@@ -162,7 +176,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `create_key(&req).await` | `POST /v2/user/keys` | Generate a new API key with custom name |
 | `update_key(key, &req).await` | `PATCH /v2/user/keys/{key}` | Enable, disable, or rename an API key |
 | `delete_key(key).await` | `DELETE /v2/user/keys/{key}` | Revoke and delete an API key |
-| `get_ledger(limit, offset).await` | `GET /v2/user/ledger` | Balance ledger transaction records |
+| `get_ledger().await` | `GET /v2/user/ledger` | Balance ledger transaction records |
 | `get_telemetry().await` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
 
 ### 4. Subscription Service (`client.subscription()`)

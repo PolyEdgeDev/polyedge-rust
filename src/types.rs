@@ -217,18 +217,24 @@ pub struct LiveOrder {
 /// Data model for LiveTransaction
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct LiveTransaction {
-    /// List of matched maker limit orders filled in this transaction
+    /// List of matched maker limit orders filled in this match
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub makers: Option<Vec<LiveOrder>>,
     /// Associated Polymarket prediction market condition and metadata
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub market: Option<Market>,
+    /// 0-based position of this match among the matches its transaction settles (0 for a transaction with one match). A transaction can settle several matches, each streamed as its own event with the same tx_hash; (tx_hash, match_index) identifies a streamed match
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_index: Option<i64>,
     /// Taker order execution details that initiated the match against the CLOB
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub taker: Option<LiveOrder>,
     /// ISO 8601 UTC timestamp (millisecond precision) indicating when the pending transaction was detected in the mempool
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timestamp: Option<String>,
+    /// Polymarket's own ID of the match ("0x" + 64 hex digits, lowercase), from the batch item that settles it. Empty when the match was sent to the exchange directly instead of in a batch
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trade_id: Option<String>,
     /// Canonical Ethereum/Polygon on-chain transaction hash confirming the match execution
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tx_hash: Option<String>,
