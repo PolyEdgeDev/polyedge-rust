@@ -34,7 +34,7 @@ Add to `Cargo.toml`:
 
 ```toml
 [dependencies]
-polyedge = "1.2.0"
+polyedge = "1.3.0"
 tokio = { version = "1", features = ["full"] }
 futures-util = "0.3"
 ```
